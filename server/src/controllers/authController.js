@@ -16,23 +16,11 @@ function serializeUser(user) {
 
 /**
  * POST /api/auth/register
- * Creates a user account with a salted bcrypt password hash and starts a session.
+ * Request body is already validated & normalized by Joi (registerSchema).
  */
 export async function register(req, res, next) {
   try {
-    const name = String(req.body?.name || '').trim();
-    const email = String(req.body?.email || '').trim().toLowerCase();
-    const password = String(req.body?.password || '');
-
-    if (!name || name.length < 2) {
-      return res.status(400).json({ error: 'Name must be at least 2 characters.' });
-    }
-    if (!email || !email.includes('@')) {
-      return res.status(400).json({ error: 'Please provide a valid email address.' });
-    }
-    if (password.length < 8) {
-      return res.status(400).json({ error: 'Password must be at least 8 characters.' });
-    }
+    const { name, email, password } = req.body;
 
     const existing = await User.findOne({ email }).lean();
     if (existing) {
@@ -63,16 +51,11 @@ export async function register(req, res, next) {
 
 /**
  * POST /api/auth/login
- * Verifies email + password against passwordHash and creates an HTTP-only session.
+ * Request body is already validated & normalized by Joi (loginSchema).
  */
 export async function login(req, res, next) {
   try {
-    const email = String(req.body?.email || '').trim().toLowerCase();
-    const password = String(req.body?.password || '');
-
-    if (!email || !password) {
-      return res.status(400).json({ error: 'Email and password are required.' });
-    }
+    const { email, password } = req.body;
 
     // Explicitly include passwordHash because the schema sets select: false
     const user = await User.findOne({ email }).select('+passwordHash');
