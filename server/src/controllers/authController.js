@@ -16,93 +16,82 @@ function serializeUser(user) {
 
 /**
  * POST /api/auth/register
- * Request body is already validated & normalized by Joi (registerSchema).
+ * Body is validated & normalized by Joi (registerSchema).
+ * Express 5 automatically forwards any rejected async error to errorHandler.
  */
-export async function register(req, res, next) {
-  try {
-    const { name, email, password } = req.body;
+export async function register(req, res) {
+  const { name, email, password } = req.body;
 
-    const existing = await User.findOne({ email }).lean();
-    if (existing) {
-      logger.warn('Auth', 'Registration blocked: email already registered', {
-        email: maskEmail(email),
-      });
-      return res.status(409).json({ error: 'An account with this email already exists.' });
-    }
-
-    const passwordHash = await bcrypt.hash(password, BCRYPT_ROUNDS);
-    const user = await User.create({ name, email, passwordHash });
-
-    const sessionExpiresAt = await createSession(res, user._id);
-
-    logger.info('Auth', 'User registered', {
-      userId: String(user._id),
-      email: maskEmail(user.email),
+  const existing = await User.findOne({ email }).lean();
+  if (existing) {
+    logger.warn('Auth', 'Registration blocked: email already registered', {
+      email: maskEmail(email),
     });
-
-    return res.status(201).json({
-      user: serializeUser(user),
-      sessionExpiresAt: sessionExpiresAt.toISOString(),
-    });
-  } catch (error) {
-    return next(error);
+    return res.status(409).json({ error: 'An account with this email already exists.' });
   }
+
+  const passwordHash = await bcrypt.hash(password, BCRYPT_ROUNDS);
+  const user = await User.create({ name, email, passwordHash });
+
+  const sessionExpiresAt = await createSession(res, user._id);
+
+  logger.info('Auth', 'User registered', {
+    userId: String(user._id),
+    email: maskEmail(user.email),
+  });
+
+  return res.status(201).json({
+    user: serializeUser(user),
+    sessionExpiresAt: sessionExpiresAt.toISOString(),
+  });
 }
 
 /**
  * POST /api/auth/login
- * Request body is already validated & normalized by Joi (loginSchema).
+ * Body is validated & normalized by Joi (loginSchema).
  */
-export async function login(req, res, next) {
-  try {
-    const { email, password } = req.body;
+export async function login(req, res) {
+  const { email, password } = req.body;
 
-    // Explicitly include passwordHash because the schema sets select: false
-    const user = await User.findOne({ email }).select('+passwordHash');
+  // Explicitly include passwordHash because the schema sets select: false
+  const user = await User.findOne({ email }).select('+passwordHash');
 
-    if (!user) {
-      logger.warn('Auth', 'Login failed: unknown email', {
-        email: maskEmail(email),
-      });
-      return res.status(401).json({ error: 'Invalid email or password.' });
-    }
-
-    const passwordMatches = await bcrypt.compare(password, user.passwordHash);
-    if (!passwordMatches) {
-      logger.warn('Auth', 'Login failed: invalid password', {
-        userId: String(user._id),
-        email: maskEmail(email),
-      });
-      return res.status(401).json({ error: 'Invalid email or password.' });
-    }
-
-    const sessionExpiresAt = await createSession(res, user._id);
-
-    logger.info('Auth', 'User logged in with email/password', {
-      userId: String(user._id),
-      email: maskEmail(user.email),
+  if (!user) {
+    logger.warn('Auth', 'Login failed: unknown email', {
+      email: maskEmail(email),
     });
-
-    return res.json({
-      user: serializeUser(user),
-      sessionExpiresAt: sessionExpiresAt.toISOString(),
-    });
-  } catch (error) {
-    return next(error);
+    return res.status(401).json({ error: 'Invalid email or password.' });
   }
+
+  const passwordMatches = await bcrypt.compare(password, user.passwordHash);
+  if (!passwordMatches) {
+    logger.warn('Auth', 'Login failed: invalid password', {
+      userId: String(user._id),
+      email: maskEmail(email),
+    });
+    return res.status(401).json({ error: 'Invalid email or password.' });
+  }
+
+  const sessionExpiresAt = await createSession(res, user._id);
+
+  logger.info('Auth', 'User logged in with email/password', {
+    userId: String(user._id),
+    email: maskEmail(user.email),
+  });
+
+  return res.json({
+    user: serializeUser(user),
+    sessionExpiresAt: sessionExpiresAt.toISOString(),
+  });
 }
 
 /**
  * POST /api/auth/logout
  * Deletes the current session from MongoDB and clears the HTTP-only cookie.
  */
-export async function logout(req, res, next) {
-  try {
-    await destroySession(req, res);
-    return res.json({ message: 'Logged out successfully.' });
-  } catch (error) {
-    return next(error);
-  }
+export async function logout(req, res) {
+  await destroySession(req, res);
+  return res.json({ message: 'Logged out successfully.' });
 }
 
 /**

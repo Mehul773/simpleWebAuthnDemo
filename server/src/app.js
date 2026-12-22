@@ -22,8 +22,8 @@ export function createApp() {
   // Email/password authentication and session routes
   app.use('/api/auth', authRoutes);
 
-  // Unknown API routes
-  app.use('/api/*', (_req, res) => {
+  // Unknown API routes (Express 5 uses '/api' instead of '/api/*')
+  app.use('/api', (_req, res) => {
     res.status(404).json({ error: 'API endpoint not found' });
   });
 
