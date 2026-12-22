@@ -10,7 +10,7 @@ An educational full-stack project for learning how **WebAuthn** and **Passkeys**
 
 - [x] **Phase 1:** Architecture, project structure, core concepts, and Mermaid sequence diagrams
 - [x] **Phase 2:** React, Express, MongoDB, and email/password authentication
-- [ ] **Phase 3:** Passkey registration (+ list & delete passkeys)
+- [x] **Phase 3:** Passkey registration (+ list & delete passkeys)
 - [ ] **Phase 4:** Email-first passkey authentication
 - [ ] **Phase 5:** Usernameless passkey authentication (discoverable credentials)
 - [ ] **Phase 6:** Session management and logout

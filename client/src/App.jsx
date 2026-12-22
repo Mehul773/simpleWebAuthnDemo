@@ -4,11 +4,13 @@ import { logger } from './utils/logger.js';
 import LoginPage from './pages/LoginPage.jsx';
 import RegisterPage from './pages/RegisterPage.jsx';
 import DashboardPage from './pages/DashboardPage.jsx';
+import SecurityPage from './pages/SecurityPage.jsx';
 
 export default function App() {
   const [user, setUser] = useState(null);
   const [sessionExpiresAt, setSessionExpiresAt] = useState(null);
   const [authView, setAuthView] = useState('login'); // 'login' | 'register'
+  const [appView, setAppView] = useState('dashboard'); // 'dashboard' | 'security'
   const [checkingSession, setCheckingSession] = useState(true);
 
   useEffect(() => {
@@ -45,19 +47,21 @@ export default function App() {
   function handleAuthSuccess(authenticatedUser, expiresAt) {
     setUser(authenticatedUser);
     setSessionExpiresAt(expiresAt);
+    setAppView('dashboard');
   }
 
   function handleLogout() {
     setUser(null);
     setSessionExpiresAt(null);
     setAuthView('login');
+    setAppView('dashboard');
   }
 
   return (
     <div className="app-shell">
       <header className="top-bar">
         <div className="brand">SimpleWebAuthn Demo</div>
-        <span className="badge">Phase 2 &bull; Email &amp; Password Auth</span>
+        <span className="badge">Phase 3 &bull; Passkey Registration</span>
       </header>
 
       <main className="main-content">
@@ -66,11 +70,16 @@ export default function App() {
             <p className="subtitle">Checking session...</p>
           </section>
         ) : user ? (
-          <DashboardPage
-            user={user}
-            sessionExpiresAt={sessionExpiresAt}
-            onLogout={handleLogout}
-          />
+          appView === 'security' ? (
+            <SecurityPage onBack={() => setAppView('dashboard')} />
+          ) : (
+            <DashboardPage
+              user={user}
+              sessionExpiresAt={sessionExpiresAt}
+              onLogout={handleLogout}
+              onOpenSecurity={() => setAppView('security')}
+            />
+          )
         ) : authView === 'register' ? (
           <RegisterPage
             onAuthSuccess={handleAuthSuccess}

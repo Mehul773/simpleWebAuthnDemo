@@ -2,6 +2,7 @@ import express from 'express';
 import cookieParser from 'cookie-parser';
 import morgan from 'morgan';
 import authRoutes from './routes/authRoutes.js';
+import passkeyRoutes from './routes/passkeyRoutes.js';
 import { errorHandler } from './middleware/errorHandler.js';
 
 export function createApp() {
@@ -21,6 +22,9 @@ export function createApp() {
 
   // Email/password authentication and session routes
   app.use('/api/auth', authRoutes);
+
+  // Passkey registration & management routes
+  app.use('/api/passkeys', passkeyRoutes);
 
   // Unknown API routes (Express 5 uses '/api' instead of '/api/*')
   app.use('/api', (_req, res) => {

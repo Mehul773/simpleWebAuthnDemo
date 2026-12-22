@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { apiRequest } from '../api/client.js';
 import { logger } from '../utils/logger.js';
 
-export default function DashboardPage({ user, sessionExpiresAt, onLogout }) {
+export default function DashboardPage({ user, sessionExpiresAt, onLogout, onOpenSecurity }) {
   const [loggingOut, setLoggingOut] = useState(false);
   const [error, setError] = useState('');
 
@@ -65,9 +65,10 @@ export default function DashboardPage({ user, sessionExpiresAt, onLogout }) {
         </div>
       </dl>
 
-      <div className="phase-note">
-        <strong>Security Settings (Phase 3):</strong> Next we&apos;ll add passkey registration,
-        viewing, and deletion here so you can attach multiple passkeys to this account.
+      <div className="card-actions">
+        <button type="button" className="btn btn-primary" onClick={onOpenSecurity}>
+          Manage Passkeys (Security Settings)
+        </button>
       </div>
     </section>
   );
