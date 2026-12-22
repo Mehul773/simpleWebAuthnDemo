@@ -1,37 +1,47 @@
+import axios from 'axios';
 import { logger } from '../utils/logger.js';
 
 /**
- * Shared fetch wrapper for talking to our Express backend via Vite's /api proxy.
+ * Shared Axios instance for talking to our Express backend via Vite's /api proxy.
  *
- * credentials: 'include' tells the browser to send and accept HTTP-only
+ * withCredentials: true tells the browser to send and accept HTTP-only
  * session cookies automatically on every request.
  */
+const http = axios.create({
+  withCredentials: true,
+  headers: {
+    'Content-Type': 'application/json',
+  },
+});
+
+/**
+ * Request helper wrapping Axios with consistent safe logging and error shaping.
+ * Keeps passwords and sensitive payloads out of browser console logs.
+ */
 export async function apiRequest(path, options = {}) {
-  const method = options.method || 'GET';
-  const headers = {
-    ...(options.body ? { 'Content-Type': 'application/json' } : {}),
-    ...options.headers,
-  };
+  const method = (options.method || 'GET').toUpperCase();
 
   logger.info('API', `${method} ${path}`);
 
-  const response = await fetch(path, {
-    ...options,
-    method,
-    headers,
-    credentials: 'include',
-    body: options.body ? JSON.stringify(options.body) : undefined,
-  });
+  try {
+    const response = await http.request({
+      url: path,
+      method,
+      data: options.body,
+      headers: options.headers,
+    });
+    return response.data ?? {};
+  } catch (err) {
+    const status = err.response?.status;
+    const message =
+      err.response?.data?.error ||
+      err.message ||
+      (status ? `Request failed with status ${status}` : 'Network request failed');
 
-  const data = await response.json().catch(() => ({}));
-
-  if (!response.ok) {
-    const message = data.error || `Request failed with status ${response.status}`;
     const error = new Error(message);
-    error.status = response.status;
-    logger.warn('API', `${method} ${path} -> ${response.status}`, { error: message });
+    error.status = status;
+
+    logger.warn('API', `${method} ${path} -> ${status ?? 'ERR'}`, { error: message });
     throw error;
   }
-
-  return data;
 }
